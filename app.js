@@ -1,15 +1,12 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut as firebaseSignOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, getDocs, query, orderBy, serverTimestamp, deleteDoc, where } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, getDocs, query, orderBy, serverTimestamp, deleteDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { firebaseConfig, OWNER_EMAIL } from './firebase-config.js';
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { supabaseConfig } from './supabase-config.js';
 
 const configured = firebaseConfig.apiKey !== 'YOUR_FIREBASE_API_KEY' && firebaseConfig.projectId !== 'YOUR_PROJECT_ID';
 const app = configured ? initializeApp(firebaseConfig) : null;
 const auth = app ? getAuth(app) : null;
 const db = app ? getFirestore(app) : null;
-const supabase = supabaseConfig.url && supabaseConfig.anonKey ? createClient(supabaseConfig.url, supabaseConfig.anonKey, { accessToken: async () => currentUser ? await currentUser.getIdToken() : null }) : null;
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: 'select_account' });
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -24,6 +21,51 @@ function notice(message) {
   box.classList.add('show');
   clearTimeout(notice.timer);
   notice.timer = setTimeout(() => box.classList.remove('show'), 4200);
+}
+
+function validateImageUrl(rawValue, required = false) {
+  const value = String(rawValue || '').trim();
+  if (!value) {
+    if (required) throw new Error('يرجى إدخال رابط الصورة أولاً');
+    return null;
+  }
+  let parsed;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new Error('رابط الصورة غير صالح، يجب أن يبدأ بـ https:// أو http://');
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error('رابط الصورة يجب أن يبدأ بـ https:// أو http://');
+  }
+  return parsed.href;
+}
+
+function setupUrlButtons() {
+  document.querySelectorAll('[data-url-apply]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const input = document.getElementById(btn.dataset.urlApply);
+      const preview = document.getElementById(btn.dataset.preview);
+      try {
+        const cleanUrl = validateImageUrl(input?.value, true);
+        input.value = cleanUrl;
+        if (preview) {
+          preview.onload = () => {
+            preview.hidden = false;
+            notice('تم التحقق من رابط الصورة ومعاينتها بنجاح');
+          };
+          preview.onerror = () => {
+            preview.hidden = true;
+            notice('تعذر تحميل الصورة من هذا الرابط، تأكد أنه رابط مباشر لصورة');
+          };
+          preview.src = cleanUrl;
+        }
+      } catch (error) {
+        if (preview) preview.hidden = true;
+        notice(error.message);
+      }
+    });
+  });
 }
 
 function showAuth() {
@@ -123,6 +165,7 @@ async function initializeSite() {
 
 async function initializeDashboard() {
   if (!db) return notice('أكمل إعداد Firebase أولاً في ملف firebase-config.js');
+  setupUrlButtons();
   onAuthStateChanged(auth, async user => {
     if (!user) { location.href = 'index.html'; return; }
     currentUser = user;
@@ -165,63 +208,57 @@ async function refreshDashboard() {
   $('#gallery-manage-list').querySelectorAll('[data-delete-gallery]').forEach(el => el.onclick = () => deleteItem('gallery_items', el.dataset.deleteGallery));
 }
 
-async function uploadImage(file, folder) {
-  if (!supabase) throw new Error('أضف Supabase URL و anon key في ملف supabase-config.js أولاً');
-  if (!file || !file.type.startsWith('image/')) throw new Error('اختار ملف صورة صالح');
-  if (file.size > 8 * 1024 * 1024) throw new Error('حجم الصورة يجب ألا يتجاوز 8 ميجابايت');
-  const extension = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-  const path = `${folder}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
-  const { error } = await supabase.storage.from(supabaseConfig.bucket).upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
-  if (error) throw error;
-  return supabase.storage.from(supabaseConfig.bucket).getPublicUrl(path).data.publicUrl;
-}
 async function publishNews(event) {
   event.preventDefault();
   const form = new FormData(event.currentTarget);
   try {
-    const imageFile = form.get('image_file');
-    const imageUrl = imageFile?.size ? await uploadImage(imageFile, 'news') : null;
-    await addDoc(collection(db, 'news'), { title: form.get('title'), body: form.get('body'), image_url: imageUrl, created_by: currentUser.uid, created_at: serverTimestamp() });
-    event.currentTarget.reset(); notice('تم نشر الخبر بنجاح'); await refreshDashboard();
+    const title = String(form.get('title') || '').trim();
+    const body = String(form.get('body') || '').trim();
+    if (!title || !body) throw new Error('أدخل عنوان الخبر وتفاصيله');
+    const imageUrl = validateImageUrl(form.get('image_url'), false);
+    await addDoc(collection(db, 'news'), { title, body, image_url: imageUrl, created_by: currentUser.uid, created_at: serverTimestamp() });
+    event.currentTarget.reset();
+    const preview = $('#news-image-preview');
+    if (preview) { preview.hidden = true; preview.removeAttribute('src'); }
+    notice('تم نشر الخبر بنجاح');
+    await refreshDashboard();
   } catch (error) { notice('فشل نشر الخبر: ' + error.message); }
 }
+
 async function publishGallery(event) {
   event.preventDefault();
   const form = new FormData(event.currentTarget);
   try {
-    const imageUrl = await uploadImage(form.get('image_file'), 'gallery');
-    await addDoc(collection(db, 'gallery_items'), { title: form.get('title'), image_url: imageUrl, created_by: currentUser.uid, created_at: serverTimestamp() });
-    event.currentTarget.reset(); notice('تم رفع الصورة وإضافتها للمعرض'); await refreshDashboard();
+    const title = String(form.get('title') || '').trim();
+    if (!title) throw new Error('أدخل اسم الصورة');
+    const imageUrl = validateImageUrl(form.get('image_url'), true);
+    await addDoc(collection(db, 'gallery_items'), { title, image_url: imageUrl, created_by: currentUser.uid, created_at: serverTimestamp() });
+    event.currentTarget.reset();
+    const preview = $('#gallery-image-preview');
+    if (preview) { preview.hidden = true; preview.removeAttribute('src'); }
+    notice('تم إضافة رابط الصورة للمعرض بنجاح');
+    await refreshDashboard();
   } catch (error) { notice('فشل إضافة الصورة: ' + error.message); }
 }
+
 async function changeRole(id, role) {
   if (!confirm(`تأكيد تغيير رتبة الحساب إلى ${role === 'admin' ? 'أدمن' : 'عضو'}؟`)) return refreshDashboard();
   try { await updateDoc(doc(db, 'profiles', id), { role }); notice('تم تحديث رتبة الحساب'); }
   catch (error) { notice('تعذر تغيير الرتبة: ' + error.message); }
   await refreshDashboard();
 }
+
 async function toggleBan(id, banned) {
   if (!confirm(banned ? 'هل تريد حظر هذا الحساب؟' : 'هل تريد فك الحظر عن هذا الحساب؟')) return;
   try { await updateDoc(doc(db, 'profiles', id), { is_banned: banned }); notice(banned ? 'تم حظر الحساب' : 'تم فك الحظر'); }
   catch (error) { notice('تعذر تنفيذ الإجراء: ' + error.message); }
   await refreshDashboard();
 }
+
 async function deleteItem(collectionName, id) {
   if (!confirm('هل تريد حذف هذا العنصر نهائياً؟')) return;
   try {
-    const ref = doc(db, collectionName, id);
-    const snapshot = await getDoc(ref);
-    const imageUrl = snapshot.exists() ? snapshot.data().image_url : null;
-    if (imageUrl && supabase) {
-      const marker = `/storage/v1/object/public/${supabaseConfig.bucket}/`;
-      const position = imageUrl.indexOf(marker);
-      if (position >= 0) {
-        const path = decodeURIComponent(imageUrl.slice(position + marker.length).split('?')[0]);
-        const { error } = await supabase.storage.from(supabaseConfig.bucket).remove([path]);
-        if (error) throw error;
-      }
-    }
-    await deleteDoc(ref);
+    await deleteDoc(doc(db, collectionName, id));
     notice('تم الحذف');
   } catch (error) { notice('تعذر الحذف: ' + error.message); }
   await refreshDashboard();
