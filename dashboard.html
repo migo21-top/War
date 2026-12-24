@@ -19,10 +19,10 @@
           <label>عنوان الخبر<input name="title" required maxlength="120" placeholder="عنوان الخبر"></label>
           <label>نص الخبر<textarea name="body" required rows="4" placeholder="اكتب تفاصيل الخبر"></textarea></label>
           <div class="url-field-group">
-            <label for="news-image-url">رابط صورة الخبر (اختياري)</label>
+            <label for="news-image-url">صورة الخبر (اختياري)</label>
             <div class="url-input-row">
               <input id="news-image-url" name="image_url" type="url" dir="ltr" placeholder="https://example.com/news-image.jpg">
-              <button type="button" class="url-apply-btn" data-url-apply="news-image-url" data-preview="news-image-preview">تطبيق الرابط</button>
+              <button type="button" class="url-apply-btn" data-url-apply="news-image-url" data-preview="news-image-preview">إضافة رابط</button>
             </div>
             <img id="news-image-preview" class="url-preview-img" alt="معاينة صورة الخبر" hidden>
           </div>
@@ -35,10 +35,10 @@
         <form id="gallery-form" class="admin-form">
           <label>اسم الصورة<input name="title" required maxlength="100" placeholder="اسم الصورة"></label>
           <div class="url-field-group">
-            <label for="gallery-image-url">رابط الصورة</label>
+            <label for="gallery-image-url">صورة المعرض</label>
             <div class="url-input-row">
               <input id="gallery-image-url" name="image_url" type="url" dir="ltr" required placeholder="https://example.com/gallery-image.jpg">
-              <button type="button" class="url-apply-btn" data-url-apply="gallery-image-url" data-preview="gallery-image-preview">تطبيق الرابط</button>
+              <button type="button" class="url-apply-btn" data-url-apply="gallery-image-url" data-preview="gallery-image-preview">إضافة رابط</button>
             </div>
             <img id="gallery-image-preview" class="url-preview-img" alt="معاينة صورة المعرض" hidden>
           </div>
