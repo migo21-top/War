@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b11">
+  <meta name="description" content="WAR CITY — ساحة المعركة تبدأ هنا.">
+  <title>WAR CITY | الموقع الرسمي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="WAR CITY"><span class="brand-mark">W</span><span>WAR <b>CITY</b><small>ENTER THE BATTLE</small></span></a>
+    <button class="menu-toggle" aria-label="فتح القائمة" aria-expanded="false">☰</button>
+    <nav class="nav">
+      <a class="active" href="#home">الرئيسية</a>
+      <a href="#features">مميزات اللعبة</a>
+      <a href="#news">الأخبار</a>
+      <a href="#gallery">الصور</a>
+      <a href="#download">تحميل اللعبة</a>
+    </nav>
+    <div class="header-actions"><div id="account-slot"></div><a class="nav-cta" href="#download">⬇ تحميل اللعبة</a></div>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-shade"></div>
+      <div class="hero-content">
+        <div class="eyebrow"><span></span> لعبة تصويب تكتيكية • عالم مفتوح</div>
+        <h1>WAR <em>CITY</em></h1>
+        <h2>ادخل المعركة. اصنع أسطورتك.</h2>
+        <p>استعد لخوض تجربة قتالية مليئة بالإثارة والتحديات. كوّن فريقك، طوّر مهاراتك، وسيطر على ساحة المعركة في مدينة لا تعرف الهدوء.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#download">⬇ حمّل اللعبة الآن</a>
+          <a class="button ghost" href="#gallery">▶ استكشف اللعبة</a>
+        </div>
+        <div class="hero-meta"><span>⚡ معارك حماسية</span><span>◈ أطوار متعددة</span><span>♜ العب مع فريقك</span></div>
+      </div>
+      <div class="scroll-hint">اكتشف عالم WAR CITY <span>⌄</span></div>
+    </section>
+
+    <section class="stats" id="features">
+      <div><strong>5+</strong><span>أطوار لعب</span></div>
+      <div><strong>64</strong><span>لاعب في المعركة</span></div>
+      <div><strong>24/7</strong><span>أكشن بلا توقف</span></div>
+      <div><strong>∞</strong><span>طرق للفوز</span></div>
+    </section>
+<section class="download-band" id="download">
+      <div class="download-copy"><span class="kicker">هل أنت مستعد للقتال؟</span><h2>حان وقت دخول <em>WAR CITY</em></h2><p>جهّز معداتك، اختر فريقك، وابدأ رحلتك نحو السيطرة على المدينة.</p><a class="button primary" href="mailto:hello@warcity.game?subject=WAR%20CITY%20Download">⬇ اطلب رابط التحميل</a><small class="download-note">سيتم الإعلان عن روابط التحميل قريباً</small></div>
+      <div class="download-art"><div class="crosshair">＋</div><span>YOUR CITY.<br><b>YOUR WAR.</b></span></div>
+    </section>
+
+    <section class="section gallery-section" id="gallery">
+      <div class="section-heading"><div><span class="kicker">من قلب المعركة</span><h2>اكتشف أجواء اللعبة</h2><p>لقطات من عالم مليء بالتحديات</p></div></div>
+      <div class="gallery"></div>
+    </section>
+  </main>
+
+  <footer>
+    <a class="brand footer-brand" href="#home"><span class="brand-mark">W</span><span>WAR <b>CITY</b><small>ENTER THE BATTLE</small></span></a>
+    <p>استعد للمعركة. اكتب قصتك. اصنع أسطورتك.</p>
+    <div class="footer-links"><a href="#home">الرئيسية</a><a href="#features">مميزات اللعبة</a><a href="#news">الأخبار</a><a href="#download">تحميل اللعبة</a></div>
+    <small class="copyright">© 2026 WAR CITY. جميع الحقوق محفوظة.</small>
+  </footer>
+  <div class="auth-dialog" id="auth-dialog" aria-hidden="true">
+    <div class="auth-card"><button class="auth-close" id="auth-close" aria-label="إغلاق">×</button><span class="brand-mark">W</span><h2>مرحباً بك في WAR CITY</h2><p>سجّل الدخول بحساب Google للانضمام إلى مجتمع اللعبة.</p><button class="google-button" id="google-login"><span>G</span> تسجيل الدخول باستخدام Google</button><small>بتسجيل الدخول، سيتم إنشاء حسابك تلقائياً.</small></div>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

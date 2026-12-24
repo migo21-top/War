@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isOwner() { return signedIn() && request.auth.token.email == 'migo43911@gmail.com' && request.auth.token.email_verified == true; }
+    function profileExists() { return signedIn() && exists(/databases/$(database)/documents/profiles/$(request.auth.uid)); }
+    function myProfile() { return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data; }
+    function isAdmin() { return profileExists() && myProfile().role == 'admin'; }
+    function isStaff() { return isOwner() || isAdmin(); }
+    function notBanned() { return !profileExists() || myProfile().is_banned != true; }
+
+    match /profiles/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isStaff());
+      allow create: if signedIn() && request.auth.uid == userId
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == (isOwner() ? 'owner' : 'member')
+        && request.resource.data.is_banned == false;
+      allow update: if isOwner()
+        || (isAdmin() && resource.data.role == 'member' && userId != request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['is_banned']));
+      allow delete: if isOwner() && userId != request.auth.uid;
+    }
+
+    match /news/{itemId} {
+      allow read: if notBanned();
+      allow create: if isStaff() && notBanned() && request.resource.data.created_by == request.auth.uid;
+      allow update, delete: if notBanned() && (isOwner() || (isAdmin() && resource.data.created_by == request.auth.uid));
+    }
+
+    match /gallery_items/{itemId} {
+      allow read: if notBanned();
+      allow create: if isStaff() && notBanned() && request.resource.data.created_by == request.auth.uid;
+      allow update, delete: if notBanned() && (isOwner() || (isAdmin() && resource.data.created_by == request.auth.uid));
+    }
+  }
+}
