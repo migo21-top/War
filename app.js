@@ -23,51 +23,6 @@ function notice(message) {
   notice.timer = setTimeout(() => box.classList.remove('show'), 4200);
 }
 
-function validateImageUrl(rawValue, required = false) {
-  const value = String(rawValue || '').trim();
-  if (!value) {
-    if (required) throw new Error('يرجى إدخال رابط الصورة أولاً');
-    return null;
-  }
-  let parsed;
-  try {
-    parsed = new URL(value);
-  } catch {
-    throw new Error('رابط الصورة غير صالح، يجب أن يبدأ بـ https:// أو http://');
-  }
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-    throw new Error('رابط الصورة يجب أن يبدأ بـ https:// أو http://');
-  }
-  return parsed.href;
-}
-
-function setupUrlButtons() {
-  document.querySelectorAll('[data-url-apply]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const input = document.getElementById(btn.dataset.urlApply);
-      const preview = document.getElementById(btn.dataset.preview);
-      try {
-        const cleanUrl = validateImageUrl(input?.value, true);
-        input.value = cleanUrl;
-        if (preview) {
-          preview.onload = () => {
-            preview.hidden = false;
-            notice('تم التحقق من رابط الصورة ومعاينتها بنجاح');
-          };
-          preview.onerror = () => {
-            preview.hidden = true;
-            notice('تعذر تحميل الصورة من هذا الرابط، تأكد أنه رابط مباشر لصورة');
-          };
-          preview.src = cleanUrl;
-        }
-      } catch (error) {
-        if (preview) preview.hidden = true;
-        notice(error.message);
-      }
-    });
-  });
-}
-
 function showAuth() {
   $('#auth-dialog')?.classList.add('visible');
   $('#auth-dialog')?.setAttribute('aria-hidden', 'false');
@@ -137,7 +92,7 @@ async function loadPublicContent() {
     }
     const gallerySlot = $('.gallery');
     if (gallerySlot) gallerySlot.innerHTML = gallery.map((item, index) => `<div class="shot dynamic-shot" style="background-image:linear-gradient(0deg,#080b11bd,transparent 55%),url('${escapeHTML(item.image_url)}')"><span>${escapeHTML(item.title || `WAR CITY / ${String(index + 1).padStart(2,'0')}`)}</span></div>`).join('');
-  } catch (error) { notice('تعذر تحميل المحتوى: ' + error.message); }
+  } catch (error) { console.error('Public content loading failed:', error); }
 }
 
 async function initializeSite() {
@@ -165,7 +120,6 @@ async function initializeSite() {
 
 async function initializeDashboard() {
   if (!db) return notice('أكمل إعداد Firebase أولاً في ملف firebase-config.js');
-  setupUrlButtons();
   onAuthStateChanged(auth, async user => {
     if (!user) { location.href = 'index.html'; return; }
     currentUser = user;
@@ -174,8 +128,14 @@ async function initializeDashboard() {
     $('#dashboard-name').textContent = currentProfile.display_name || currentUser.email;
     $('#dashboard-role').textContent = currentProfile.role === 'owner' ? 'لوحة تحكم المالك OWNER' : 'لوحة تحكم الإدارة ADMIN';
     $('#owner-tools').hidden = currentProfile.role !== 'owner';
-    await refreshDashboard();
+    try {
+      await refreshDashboard();
+    } catch (error) {
+      notice('تعذر تحميل بيانات لوحة التحكم: ' + error.message);
+    }
     $('#dashboard-logout').onclick = signOut;
+    if (currentProfile.role === 'owner') {
+          }
     $('#news-form').onsubmit = publishNews;
     $('#gallery-form').onsubmit = publishGallery;
   });
@@ -184,11 +144,17 @@ async function initializeDashboard() {
 async function refreshDashboard() {
   const isOwner = currentProfile.role === 'owner';
   const [usersSnapshot, newsSnapshot, gallerySnapshot] = await Promise.all([
-    getDocs(query(collection(db, 'profiles'), orderBy('created_at', 'desc'))),
+    getDocs(collection(db, 'profiles')),
     getDocs(query(collection(db, 'news'), orderBy('created_at', 'desc'))),
     getDocs(query(collection(db, 'gallery_items'), orderBy('created_at', 'desc')))
   ]);
-  const users = usersSnapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+  const users = usersSnapshot.docs
+    .map(item => ({ id: item.id, ...item.data() }))
+    .sort((a, b) => {
+      const aTime = a.created_at?.toMillis ? a.created_at.toMillis() : 0;
+      const bTime = b.created_at?.toMillis ? b.created_at.toMillis() : 0;
+      return bTime - aTime;
+    });
   const news = newsSnapshot.docs.map(item => ({ id: item.id, ...item.data() }));
   const gallery = gallerySnapshot.docs.map(item => ({ id: item.id, ...item.data() }));
   $('#users-count').textContent = users.length;
@@ -212,53 +178,54 @@ async function publishNews(event) {
   event.preventDefault();
   const form = new FormData(event.currentTarget);
   try {
-    const title = String(form.get('title') || '').trim();
-    const body = String(form.get('body') || '').trim();
-    if (!title || !body) throw new Error('أدخل عنوان الخبر وتفاصيله');
-    const imageUrl = validateImageUrl(form.get('image_url'), false);
-    await addDoc(collection(db, 'news'), { title, body, image_url: imageUrl, created_by: currentUser.uid, created_at: serverTimestamp() });
-    event.currentTarget.reset();
-    const preview = $('#news-image-preview');
-    if (preview) { preview.hidden = true; preview.removeAttribute('src'); }
-    notice('تم نشر الخبر بنجاح');
-    await refreshDashboard();
-  } catch (error) { notice('فشل نشر الخبر: ' + error.message); }
+    const imageUrl = String(form.get('image_url') || '').trim() || null;
+    await addDoc(collection(db, 'news'), { title: form.get('title'), body: form.get('body'), image_url: imageUrl, created_by: currentUser.uid, created_at: serverTimestamp() });
+    event.currentTarget.reset(); notice('تم نشر الخبر بنجاح'); await refreshDashboard();
+  } catch (error) {
+    notice('فشل نشر الخبر: ' + error.message);
+    return;
+  }
+  event.currentTarget.reset();
+  notice('تم نشر الخبر بنجاح');
+  try { await refreshDashboard(); }
+  catch (error) { notice('تم نشر الخبر، لكن تعذر تحديث لوحة التحكم: ' + error.message); }
 }
-
 async function publishGallery(event) {
   event.preventDefault();
   const form = new FormData(event.currentTarget);
   try {
-    const title = String(form.get('title') || '').trim();
-    if (!title) throw new Error('أدخل اسم الصورة');
-    const imageUrl = validateImageUrl(form.get('image_url'), true);
-    await addDoc(collection(db, 'gallery_items'), { title, image_url: imageUrl, created_by: currentUser.uid, created_at: serverTimestamp() });
-    event.currentTarget.reset();
-    const preview = $('#gallery-image-preview');
-    if (preview) { preview.hidden = true; preview.removeAttribute('src'); }
-    notice('تم إضافة رابط الصورة للمعرض بنجاح');
-    await refreshDashboard();
-  } catch (error) { notice('فشل إضافة الصورة: ' + error.message); }
+    const imageUrl = String(form.get('image_url') || '').trim();
+    if (!/^https?:\/\//i.test(imageUrl)) throw new Error('أدخل رابط صورة صحيح يبدأ بـ https://');
+    await addDoc(collection(db, 'gallery_items'), { title: form.get('title'), image_url: imageUrl, created_by: currentUser.uid, created_at: serverTimestamp() });
+  } catch (error) {
+    notice('فشل إضافة الصورة: ' + error.message);
+    return;
+  }
+  event.currentTarget.reset();
+  notice('تمت إضافة الصورة للمعرض');
+  try { await refreshDashboard(); }
+  catch (error) { notice('تمت إضافة الصورة، لكن تعذر تحديث لوحة التحكم: ' + error.message); }
 }
-
 async function changeRole(id, role) {
+  if (currentProfile.role !== 'owner') return notice('تغيير الرتب متاح للمالك فقط');
   if (!confirm(`تأكيد تغيير رتبة الحساب إلى ${role === 'admin' ? 'أدمن' : 'عضو'}؟`)) return refreshDashboard();
-  try { await updateDoc(doc(db, 'profiles', id), { role }); notice('تم تحديث رتبة الحساب'); }
+  try { await updateDoc(doc(db, 'profiles', id), { role }); notice('تم تحديث الرتبة في Firebase.'); }
   catch (error) { notice('تعذر تغيير الرتبة: ' + error.message); }
   await refreshDashboard();
 }
 
 async function toggleBan(id, banned) {
+  if (!['owner','admin'].includes(currentProfile.role)) return notice('ليس لديك صلاحية الحظر');
   if (!confirm(banned ? 'هل تريد حظر هذا الحساب؟' : 'هل تريد فك الحظر عن هذا الحساب؟')) return;
   try { await updateDoc(doc(db, 'profiles', id), { is_banned: banned }); notice(banned ? 'تم حظر الحساب' : 'تم فك الحظر'); }
   catch (error) { notice('تعذر تنفيذ الإجراء: ' + error.message); }
   await refreshDashboard();
 }
-
 async function deleteItem(collectionName, id) {
   if (!confirm('هل تريد حذف هذا العنصر نهائياً؟')) return;
   try {
-    await deleteDoc(doc(db, collectionName, id));
+    const ref = doc(db, collectionName, id);
+    await deleteDoc(ref);
     notice('تم الحذف');
   } catch (error) { notice('تعذر الحذف: ' + error.message); }
   await refreshDashboard();

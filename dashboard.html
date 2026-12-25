@@ -13,41 +13,10 @@
     <div class="dashboard-stats"><div><strong id="users-count">—</strong><span>الحسابات</span></div><div><strong id="news-count">—</strong><span>الأخبار</span></div><div><strong id="gallery-count">—</strong><span>صور المعرض</span></div></div>
     <section class="admin-panel"><div class="panel-heading"><h2>إدارة الحسابات</h2><span>عرض الحسابات وتطبيق الصلاحيات</span></div><div class="table-wrap"><table><thead><tr><th>الحساب</th><th>الرتبة</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody id="users-table"></tbody></table></div><p class="permission-note">الأدمن يستطيع مشاهدة الحسابات وحظر الأعضاء وفك الحظر عنهم. تغيير الرتب متاح للمالك فقط.</p></section>
     <div class="content-panels">
-      <section class="admin-panel">
-        <div class="panel-heading"><h2>نشر خبر جديد</h2><span>متاح للأدمن والمالك</span></div>
-        <form id="news-form" class="admin-form">
-          <label>عنوان الخبر<input name="title" required maxlength="120" placeholder="عنوان الخبر"></label>
-          <label>نص الخبر<textarea name="body" required rows="4" placeholder="اكتب تفاصيل الخبر"></textarea></label>
-          <div class="url-field-group">
-            <label for="news-image-url">صورة الخبر (اختياري)</label>
-            <div class="url-input-row">
-              <input id="news-image-url" name="image_url" type="url" dir="ltr" placeholder="https://example.com/news-image.jpg">
-              <button type="button" class="url-apply-btn" data-url-apply="news-image-url" data-preview="news-image-preview">إضافة رابط</button>
-            </div>
-            <img id="news-image-preview" class="url-preview-img" alt="معاينة صورة الخبر" hidden>
-          </div>
-          <button class="button primary" type="submit">نشر الخبر</button>
-        </form>
-        <div class="manage-list" id="news-manage-list"></div>
-      </section>
-      <section class="admin-panel">
-        <div class="panel-heading"><h2>إضافة صورة للمعرض</h2><span>متاح للأدمن والمالك</span></div>
-        <form id="gallery-form" class="admin-form">
-          <label>اسم الصورة<input name="title" required maxlength="100" placeholder="اسم الصورة"></label>
-          <div class="url-field-group">
-            <label for="gallery-image-url">صورة المعرض</label>
-            <div class="url-input-row">
-              <input id="gallery-image-url" name="image_url" type="url" dir="ltr" required placeholder="https://example.com/gallery-image.jpg">
-              <button type="button" class="url-apply-btn" data-url-apply="gallery-image-url" data-preview="gallery-image-preview">إضافة رابط</button>
-            </div>
-            <img id="gallery-image-preview" class="url-preview-img" alt="معاينة صورة المعرض" hidden>
-          </div>
-          <button class="button primary" type="submit">إضافة للمعرض</button>
-        </form>
-        <div class="manage-list" id="gallery-manage-list"></div>
-      </section>
+      <section class="admin-panel"><div class="panel-heading"><h2>نشر خبر جديد</h2><span>متاح للأدمن والمالك</span></div><form id="news-form" class="admin-form"><label>عنوان الخبر<input name="title" required maxlength="120" placeholder="عنوان الخبر"></label><label>نص الخبر<textarea name="body" required rows="4" placeholder="اكتب تفاصيل الخبر"></textarea></label><label>رابط صورة الخبر (اختياري)<input name="image_url" type="url" inputmode="url" placeholder="https://..." dir="ltr"></label><button class="button primary">نشر الخبر</button></form><div class="manage-list" id="news-manage-list"></div></section>
+      <section class="admin-panel"><div class="panel-heading"><h2>إضافة صورة للمعرض</h2><span>متاح للأدمن والمالك</span></div><form id="gallery-form" class="admin-form"><label>اسم الصورة<input name="title" required maxlength="100" placeholder="اسم الصورة"></label><label>رابط الصورة<input name="image_url" type="url" inputmode="url" placeholder="https://..." dir="ltr" required></label><button class="button primary">إضافة للمعرض</button></form><div class="manage-list" id="gallery-manage-list"></div></section>
     </div>
-    <section class="admin-panel owner-panel" id="owner-tools" hidden><div class="panel-heading"><h2>أدوات المالك الحصرية 👑</h2><span>لا تظهر إلا لحساب Owner</span></div><p>يمكنك تعيين أي عضو كأدمن أو إعادته إلى عضو عادي، كما يمكنك إدارة جميع الأخبار والصور وحظر الحسابات وفك الحظر عنها.</p><p class="owner-email">حساب المالك الأساسي: migo43911@gmail.com</p></section>
+    <section class="admin-panel owner-panel" id="owner-tools" hidden><div class="panel-heading"><h2>أدوات المالك الحصرية 👑</h2><span>لا تظهر إلا لحساب Owner</span></div><p>يمكنك تعيين أي عضو كأدمن أو إعادته إلى عضو عادي، كما يمكنك إدارة الأخبار والصور وحظر الحسابات وفك الحظر عنها. الصور تُضاف باستخدام رابط مباشر من موقع استضافة صور خارجي.</p><p class="owner-email">حساب المالك الأساسي: migo43911@gmail.com</p></section>
   </main>
   <script type="module" src="app.js"></script>
 </body></html>
