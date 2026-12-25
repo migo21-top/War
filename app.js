@@ -164,10 +164,12 @@ async function refreshDashboard() {
     const protectedUser = user.id === currentUser.uid || user.role === 'owner' || (!isOwner && user.role !== 'member');
     const roleControl = isOwner && user.id !== currentUser.uid && user.role !== 'owner' ? `<select data-role="${user.id}"><option value="member" ${user.role === 'member' ? 'selected' : ''}>عضو</option><option value="admin" ${user.role === 'admin' ? 'selected' : ''}>أدمن</option></select>` : `<span class="role-pill ${user.role}">${String(user.role).toUpperCase()}</span>`;
     const banControl = protectedUser ? '' : `<button class="small-action ${user.is_banned ? 'unban' : 'ban'}" data-ban="${user.id}" data-state="${user.is_banned}">${user.is_banned ? 'فك الحظر' : 'حظر'}</button>`;
-    return `<tr><td><div class="user-cell"><span>${escapeHTML(user.display_name || 'مستخدم')}</span></div><small>${escapeHTML(user.email)}</small></td><td>${roleControl}</td><td>${user.is_banned ? '<span class="status-banned">محظور</span>' : '<span class="status-active">نشط</span>'}</td><td>${banControl}</td></tr>`;
+    const deleteControl = isOwner && user.id !== currentUser.uid && user.role !== 'owner' ? `<button class="small-action ban" data-delete-user="${user.id}">حذف السجل</button>` : '';
+    return `<tr><td><div class="user-cell"><span>${escapeHTML(user.display_name || 'مستخدم')}</span></div><small>${escapeHTML(user.email)}</small></td><td>${roleControl}</td><td>${user.is_banned ? '<span class="status-banned">محظور</span>' : '<span class="status-active">نشط</span>'}</td><td>${banControl} ${deleteControl}</td></tr>`;
   }).join('');
   $('#users-table').querySelectorAll('[data-role]').forEach(el => el.onchange = () => changeRole(el.dataset.role, el.value));
   $('#users-table').querySelectorAll('[data-ban]').forEach(el => el.onclick = () => toggleBan(el.dataset.ban, el.dataset.state !== 'true'));
+  $('#users-table').querySelectorAll('[data-delete-user]').forEach(el => el.onclick = () => deleteUserProfile(el.dataset.deleteUser));
   $('#news-manage-list').innerHTML = news.map(item => `<div class="manage-item"><span>${escapeHTML(item.title)}</span>${isOwner || item.created_by === currentUser.uid ? `<button data-delete-news="${item.id}">حذف</button>` : ''}</div>`).join('');
   $('#gallery-manage-list').innerHTML = gallery.map(item => `<div class="manage-item"><span>${escapeHTML(item.title)}</span>${isOwner || item.created_by === currentUser.uid ? `<button data-delete-gallery="${item.id}">حذف</button>` : ''}</div>`).join('');
   $('#news-manage-list').querySelectorAll('[data-delete-news]').forEach(el => el.onclick = () => deleteItem('news', el.dataset.deleteNews));
@@ -221,6 +223,24 @@ async function toggleBan(id, banned) {
   catch (error) { notice('تعذر تنفيذ الإجراء: ' + error.message); }
   await refreshDashboard();
 }
+
+async function deleteUserProfile(id) {
+  if (currentProfile?.role !== 'owner') return notice('حذف سجلات الحسابات متاح للمالك فقط');
+  if (!id || id === currentUser.uid) return notice('لا يمكنك حذف حسابك الحالي');
+  const user = await getDoc(doc(db, 'profiles', id));
+  if (!user.exists()) return notice('الحساب غير موجود');
+  if (user.data().role === 'owner') return notice('لا يمكن حذف حساب المالك');
+  const email = user.data().email || 'هذا الحساب';
+  if (!confirm(`هل تريد حذف سجل ${email} من قاعدة بيانات الموقع؟\nلن يؤدي هذا الإجراء إلى حذف المستخدم من Firebase Authentication.`)) return;
+  try {
+    await deleteDoc(doc(db, 'profiles', id));
+    notice('تم حذف سجل الحساب من قاعدة بيانات الموقع');
+    await refreshDashboard();
+  } catch (error) {
+    notice('تعذر حذف سجل الحساب: ' + error.message);
+  }
+}
+
 async function deleteItem(collectionName, id) {
   if (!confirm('هل تريد حذف هذا العنصر نهائياً؟')) return;
   try {
